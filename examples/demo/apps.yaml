@@ -1,0 +1,129 @@
+# Each app replies with its own pod name, which makes routing easy to see.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: coffee-stable
+  namespace: demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: coffee-stable
+  template:
+    metadata:
+      labels:
+        app: coffee-stable
+    spec:
+      containers:
+        - name: web
+          image: nginxdemos/nginx-hello:plain-text
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8080
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: coffee-stable
+  namespace: demo
+spec:
+  selector:
+    app: coffee-stable
+  ports:
+    - port: 80
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: coffee-canary
+  namespace: demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: coffee-canary
+  template:
+    metadata:
+      labels:
+        app: coffee-canary
+    spec:
+      containers:
+        - name: web
+          image: nginxdemos/nginx-hello:plain-text
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8080
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: coffee-canary
+  namespace: demo
+spec:
+  selector:
+    app: coffee-canary
+  ports:
+    - port: 80
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tea
+  namespace: demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: tea
+  template:
+    metadata:
+      labels:
+        app: tea
+    spec:
+      containers:
+        - name: web
+          image: nginxdemos/nginx-hello:plain-text
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8080
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tea
+  namespace: demo
+spec:
+  selector:
+    app: tea
+  ports:
+    - port: 80
+      targetPort: 8080

@@ -1,0 +1,4 @@
+*.jwt
+*.key
+*.crt
+*.pem

@@ -1,0 +1,11 @@
+# Add-on for clusters without a load balancer (used by CI).
+# externalTrafficPolicy is Local by default, so connect to the node that runs
+# the data-plane pod.
+nginx:
+  service:
+    type: NodePort
+    nodePorts:
+      - port: 30080
+        listenerPort: 80
+      - port: 30443
+        listenerPort: 443

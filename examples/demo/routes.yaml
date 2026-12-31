@@ -1,0 +1,67 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: https-redirect
+  namespace: demo
+spec:
+  parentRefs:
+    - name: gateway
+      sectionName: http
+  hostnames: ["app-test.example.com"]
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            statusCode: 301
+---
+# Canary: about 10% of requests go to the new version.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: coffee
+  namespace: demo
+spec:
+  parentRefs:
+    - name: gateway
+      sectionName: https
+  hostnames: ["app-test.example.com"]
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /coffee
+      filters:
+        - type: ResponseHeaderModifier
+          responseHeaderModifier:
+            set:
+              - name: X-Content-Type-Options
+                value: nosniff
+              - name: X-Frame-Options
+                value: SAMEORIGIN
+      backendRefs:
+        - name: coffee-stable
+          port: 80
+          weight: 90
+        - name: coffee-canary
+          port: 80
+          weight: 10
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: tea
+  namespace: demo
+spec:
+  parentRefs:
+    - name: gateway
+      sectionName: https
+  hostnames: ["app-test.example.com"]
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /tea
+      backendRefs:
+        - name: tea
+          port: 80

@@ -1,0 +1,39 @@
+name: test
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck install.sh test.sh
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: kind create cluster --config .github/kind/cluster.yaml --wait 120s
+      # CI has no NGINX Plus license, so it tests the open source data plane.
+      - run: bash install.sh oss -f helm/values-nodeport.yaml
+      - name: Deploy demo
+        run: |
+          kubectl apply -f examples/demo/namespace.yaml
+          openssl req -x509 -nodes -days 1 -newkey rsa:2048 -keyout tls.key -out tls.crt \
+            -subj "/CN=app-test.example.com" -addext "subjectAltName=DNS:app-test.example.com"
+          kubectl -n demo create secret tls app-test-tls --key tls.key --cert tls.crt
+          kubectl apply -k examples/demo
+          kubectl -n demo wait --for=condition=Programmed gateway/gateway --timeout=180s
+          kubectl -n demo wait --for=condition=Available deployment --all --timeout=180s
+          sleep 5
+      - run: bash test.sh 127.0.0.1 30080 30443
+      - name: Diagnostics
+        if: failure()
+        run: |
+          kubectl get pods,svc -A
+          kubectl -n demo describe gateway,httproute,ratelimitpolicy
+          kubectl -n nginx-gateway logs deployment/ngf-nginx-gateway-fabric --tail=100
+          kubectl -n demo logs deployment/gateway-nginx --tail=100

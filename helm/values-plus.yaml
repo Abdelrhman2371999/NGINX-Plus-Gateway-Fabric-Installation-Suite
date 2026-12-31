@@ -1,0 +1,10 @@
+# NGINX Plus data plane. install.sh creates both secrets from your JWT.
+nginx:
+  plus: true
+  image:
+    repository: private-registry.nginx.com/nginx-gateway-fabric/nginx-plus
+  imagePullSecret: nginx-plus-registry-secret
+  usage:
+    secretName: nplus-license
+  service:
+    type: LoadBalancer

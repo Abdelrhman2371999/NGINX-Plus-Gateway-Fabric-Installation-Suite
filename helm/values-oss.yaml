@@ -1,0 +1,5 @@
+# NGINX Open Source data plane
+nginx:
+  plus: false
+  service:
+    type: LoadBalancer
